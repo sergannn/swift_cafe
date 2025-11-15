@@ -16,7 +16,61 @@ struct Profile: Codable {
     let name: String
 }
 
+
+struct Product: Codable {
+    let id: Int
+    let price: Double
+    let name: String
+}
+
 final class MainWindowViewController: UIViewController {
+    
+    
+    func fetchLaravelUsers() async {
+        print("fetching laravel users")
+        let url = URL(string: "http://localhost:8001/products")! // ← Use localhost here
+        print(url)
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        
+        let task = URLSession.shared.dataTask(with: request) { data, response, error in
+            if let error = error {
+                print("Error: \(error)")
+                return
+            }
+            
+            if let httpResponse = response as? HTTPURLResponse {
+                print("Status code: \(httpResponse.statusCode)")
+            }
+            var displayText = ""
+            if let data = data {
+                
+                do {
+                    // Декодируем данные в массив продуктов
+                           let products = try JSONDecoder().decode([Product].self, from: data)
+                           
+                           for product in products {
+                               displayText += "ID: \(product.id) \nName: \(product.name) \nPrice: \(product.price)\n\n"
+                               print("ID: \(product.id), Name: \(product.name), Price: \(product.price)")
+                           }
+                            } catch {
+                                print("JSON parsing error: \(error)")
+                            }
+                
+               
+                
+                // Обновляем UI на главном потоке
+                DispatchQueue.main.async {
+                    self.textView.text = displayText
+                }
+                print("Data received: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+            }
+        }
+        task.resume() // ← Don't forget to call resume()!
+    }
+    
     
     // MARK: - Fetch Users
     func fetchAllUsers() async {
@@ -56,7 +110,9 @@ final class MainWindowViewController: UIViewController {
         
         // Вызываем функцию для загрузки пользователей
         Task {
-            await fetchAllUsers()
+          //  await fetchAllUsers()
+          // res=
+            await fetchLaravelUsers()
         }
     }
         
